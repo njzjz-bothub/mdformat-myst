@@ -113,6 +113,14 @@ def format_directive_content(raw_content: str, context) -> str:
 
         formatted += "---\n" + formatted_yaml + "---\n"
     if content:
+        # Check if content contains colon fences (nested MyST directives).
+        # If not, the content is likely not MyST format (e.g., reStructuredText),
+        # and we should preserve it as-is.
+        if not _contains_colon_fence(content):
+            formatted += content.rstrip("\n") + "\n"
+            if formatted.endswith(":::\n"):
+                formatted += "\n"
+            return formatted
         # Get currently active plugin modules
         active_plugins = context.options.get("parser_extension", [])
 
@@ -130,6 +138,14 @@ def format_directive_content(raw_content: str, context) -> str:
         if formatted.endswith(":::\n"):
             formatted += "\n"
     return formatted
+
+
+def _contains_colon_fence(content: str) -> bool:
+    """Check if content contains a colon fence (starts with :::)."""
+    for line in content.splitlines():
+        if line.lstrip().startswith(":::"):
+            return True
+    return False
 
 
 def parse_opts_and_content(raw_content: str) -> tuple[str | None, str]:
